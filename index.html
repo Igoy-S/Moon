@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0d1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Moon" />
+  <title>Moon Phases</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d1a;
+      --bg2: #151528;
+      --bg3: #1e1e38;
+      --text: #e8e4d4;
+      --text2: #8a869a;
+      --text3: #55516a;
+      --accent: #d4c89a;
+      --moon: #f0e4a8;
+      --shadow: #0a0a14;
+      --radius: 16px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 16px);
+      padding-top: max(env(safe-area-inset-top), 20px);
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: var(--accent);
+    }
+
+    #date-display {
+      font-size: 13px;
+      color: var(--text2);
+    }
+
+    /* Date nav */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .date-nav button {
+      background: var(--bg2);
+      border: 1px solid var(--bg3);
+      color: var(--text);
+      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .date-nav button:active { opacity: 0.6; }
+
+    #today-btn {
+      width: auto !important;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+
+    input[type="date"] {
+      flex: 1;
+      background: var(--bg2);
+      border: 1px solid var(--bg3);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      height: 38px;
+      color-scheme: dark;
+    }
+
+    /* Moon canvas */
+    .moon-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+    }
+
+    #moonCanvas {
+      max-width: 220px;
+      max-height: 220px;
+      width: min(55vw, 220px);
+      height: min(55vw, 220px);
+    }
+
+    /* Phase label */
+    .phase-label {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .phase-label .name {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: -0.2px;
+    }
+
+    .phase-label .illum {
+      font-size: 13px;
+      color: var(--text2);
+      margin-top: 3px;
+    }
+
+    /* Info cards */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--bg2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--bg3);
+    }
+
+    .card-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text3);
+      margin-bottom: 4px;
+    }
+
+    .card-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .card-sub {
+      font-size: 10px;
+      color: var(--text2);
+      margin-top: 1px;
+    }
+
+    /* Week strip */
+    .strip-wrap {
+      background: var(--bg2);
+      border-radius: var(--radius);
+      padding: 12px 8px;
+      border: 1px solid var(--bg3);
+    }
+
+    .strip {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .day-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 10px;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s;
+    }
+
+    .day-item.active {
+      background: var(--bg3);
+    }
+
+    .day-item canvas {
+      display: block;
+    }
+
+    .day-label {
+      font-size: 10px;
+      color: var(--text3);
+    }
+
+    .day-item.active .day-label {
+      color: var(--accent);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌙 Moon</h1>
+    <div id="date-display"></div>
+  </header>
+
+  <div class="date-nav">
+    <button id="prev-btn" aria-label="Previous day">‹</button>
+    <input type="date" id="datepick" />
+    <button id="next-btn" aria-label="Next day">›</button>
+    <button id="today-btn">Today</button>
+  </div>
+
+  <div class="moon-wrap">
+    <canvas id="moonCanvas" width="220" height="220"></canvas>
+  </div>
+
+  <div class="phase-label">
+    <div class="name" id="phaseName">—</div>
+    <div class="illum" id="illumText">—</div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Cycle day</div>
+      <div class="card-value" id="cycleDay">—</div>
+      <div class="card-sub">of 29.5</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Next full</div>
+      <div class="card-value" id="nextFull">—</div>
+      <div class="card-sub" id="nextFullDate">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Next new</div>
+      <div class="card-value" id="nextNew">—</div>
+      <div class="card-sub" id="nextNewDate">—</div>
+    </div>
+  </div>
+
+  <div class="strip-wrap">
+    <div class="strip" id="strip"></div>
+  </div>
+</div>
+
+<script>
+  // ── Moon math ──────────────────────────────────────────────
+  const CYCLE = 29.53058867;
+  const KNOWN_NEW = new Date(2000, 0, 6, 18, 14, 0); // Jan 6 2000 known new moon
+
+  function moonAge(date) {
+    const diff = (date - KNOWN_NEW) / 86400000;
+    return ((diff % CYCLE) + CYCLE) % CYCLE;
+  }
+
+  function illumination(age) {
+    return (1 - Math.cos((age / CYCLE) * 2 * Math.PI)) / 2;
+  }
+
+  function phaseName(age) {
+    if (age < 1.85)  return "New moon";
+    if (age < 7.38)  return "Waxing crescent";
+    if (age < 9.22)  return "First quarter";
+    if (age < 14.77) return "Waxing gibbous";
+    if (age < 16.61) return "Full moon";
+    if (age < 22.15) return "Waning gibbous";
+    if (age < 23.99) return "Last quarter";
+    return "Waning crescent";
+  }
+
+  function daysUntil(fromDate, targetAge, tolerance) {
+    let d = new Date(fromDate);
+    for (let i = 1; i <= 30; i++) {
+      d = new Date(d.getTime() + 86400000);
+      const a = moonAge(d);
+      if (Math.abs(a - targetAge) < tolerance || (targetAge < tolerance && a > CYCLE - tolerance)) {
+        return { days: i, date: d };
+      }
+    }
+    return null;
+  }
+
+  // ── Drawing ────────────────────────────────────────────────
+  function drawMoon(canvas, age, size) {
+    const ctx = canvas.getContext("2d");
+    const r = size / 2 - (size > 100 ? 10 : 2);
+    const cx = size / 2, cy = size / 2;
+    ctx.clearRect(0, 0, size, size);
+
+    // Sky background
+    ctx.fillStyle = "#08081a";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + (size > 100 ? 8 : 2), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Stars (only on big canvas)
+    if (size > 100) {
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      const stars = [[0.15,0.18],[0.82,0.12],[0.9,0.7],[0.08,0.8],[0.75,0.85],[0.2,0.6],[0.88,0.4],[0.05,0.45]];
+      for (const [sx, sy] of stars) {
+        const px = sx * size, py = sy * size;
+        const dist = Math.sqrt((px-cx)**2 + (py-cy)**2);
+        if (dist > r + 6) { ctx.fillRect(px, py, 1.5, 1.5); }
+      }
+    }
+
+    // Clip to circle
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Moon surface
+    ctx.fillStyle = "#f0e4a8";
+    ctx.fillRect(0, 0, size, size);
+
+    // Shadow
+    const phase = age / CYCLE;
+    ctx.fillStyle = "#08081a";
+    if (phase < 0.5) {
+      const tilt = Math.cos(phase * 2 * Math.PI);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, false);
+      ctx.bezierCurveTo(cx + tilt * r, cy - r, cx + tilt * r, cy + r, cx, cy + r);
+      ctx.fill();
+    } else {
+      const tilt = -Math.cos(phase * 2 * Math.PI);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, true);
+      ctx.bezierCurveTo(cx + tilt * r, cy - r, cx + tilt * r, cy + r, cx, cy + r);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Outer glow ring
+    if (size > 100) {
+      ctx.strokeStyle = "rgba(240,228,168,0.12)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // ── State ──────────────────────────────────────────────────
+  let currentDate = new Date();
+  currentDate.setHours(12, 0, 0, 0);
+
+  function toInputValue(d) {
+    return d.toISOString().slice(0, 10);
+  }
+
+  function fromInputValue(s) {
+    const d = new Date(s + "T12:00:00");
+    return d;
+  }
+
+  function formatShort(d) {
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function update(date) {
+    const age = moonAge(date);
+    const illum = illumination(age);
+
+    // Big moon
+    const canvas = document.getElementById("moonCanvas");
+    const size = canvas.width;
+    drawMoon(canvas, age, size);
+
+    // Labels
+    document.getElementById("phaseName").textContent = phaseName(age);
+    document.getElementById("illumText").textContent =
+      Math.round(illum * 100) + "% illuminated";
+    document.getElementById("cycleDay").textContent = age.toFixed(1);
+    document.getElementById("date-display").textContent =
+      date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+    // Next full
+    const nf = daysUntil(date, 14.77, 1.5);
+    if (nf) {
+      document.getElementById("nextFull").textContent =
+        nf.days === 0 ? "Tonight" : "In " + nf.days + "d";
+      document.getElementById("nextFullDate").textContent = formatShort(nf.date);
+    }
+
+    // Next new
+    const nn = daysUntil(date, 0, 1.85);
+    if (nn) {
+      document.getElementById("nextNew").textContent =
+        nn.days === 0 ? "Tonight" : "In " + nn.days + "d";
+      document.getElementById("nextNewDate").textContent = formatShort(nn.date);
+    }
+
+    // Sync date input
+    document.getElementById("datepick").value = toInputValue(date);
+
+    // Strip
+    renderStrip(date);
+  }
+
+  function renderStrip(centerDate) {
+    const strip = document.getElementById("strip");
+    strip.innerHTML = "";
+    const MINI = 32;
+    const days = [-3, -2, -1, 0, 1, 2, 3];
+    for (const offset of days) {
+      const d = new Date(centerDate.getTime() + offset * 86400000);
+      const age = moonAge(d);
+
+      const c = document.createElement("canvas");
+      c.width = MINI; c.height = MINI;
+      drawMoon(c, age, MINI);
+
+      const label = document.createElement("div");
+      label.className = "day-label";
+      label.textContent = offset === 0 ? "today" : (offset > 0 ? "+" + offset : offset);
+
+      const item = document.createElement("div");
+      item.className = "day-item" + (offset === 0 ? " active" : "");
+      item.appendChild(c);
+      item.appendChild(label);
+      item.addEventListener("click", () => {
+        currentDate = new Date(d);
+        update(currentDate);
+      });
+
+      strip.appendChild(item);
+    }
+  }
+
+  // ── Controls ───────────────────────────────────────────────
+  document.getElementById("datepick").addEventListener("change", e => {
+    if (e.target.value) {
+      currentDate = fromInputValue(e.target.value);
+      update(currentDate);
+    }
+  });
+
+  document.getElementById("prev-btn").addEventListener("click", () => {
+    currentDate = new Date(currentDate.getTime() - 86400000);
+    update(currentDate);
+  });
+
+  document.getElementById("next-btn").addEventListener("click", () => {
+    currentDate = new Date(currentDate.getTime() + 86400000);
+    update(currentDate);
+  });
+
+  document.getElementById("today-btn").addEventListener("click", () => {
+    currentDate = new Date();
+    currentDate.setHours(12, 0, 0, 0);
+    update(currentDate);
+  });
+
+  // Swipe support
+  let touchStartX = 0;
+  document.addEventListener("touchstart", e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) {
+      currentDate = new Date(currentDate.getTime() + (dx < 0 ? 86400000 : -86400000));
+      update(currentDate);
+    }
+  }, { passive: true });
+
+  // ── Service Worker ─────────────────────────────────────────
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(console.error);
+  }
+
+  // Initial render
+  update(currentDate);
+</script>
+</body>
+</html>
